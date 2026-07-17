@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>棱镜 Prism · 你的 AI 资讯，按你的方式</title>
+<style>
+  :root {
+    --bg: #F4F3EF;
+    --surface: #fff;
+    --text: #2C2C2A;
+    --text-secondary: #6b6a64;
+    --text-tertiary: #9a988f;
+    --primary: #534AB7;
+    --primary-light: #EEEDFE;
+    --primary-lighter: #F7F6FE;
+    --primary-soft: #CECBF6;
+    --primary-mid: #7F77DD;
+    --primary-dark: #26215C;
+    --secondary: #4A9A9F;
+    --secondary-light: #E3F3F4;
+    --secondary-lighter: #E1F5EE;
+    --border: #e6e4dc;
+    --border-light: #e0ded6;
+    --track-bg: #F1EFE8;
+    --neutral: #B7B5AB;
+    --warm: #FAEEDA;
+    --warm-text: #854F0B;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; justify-content:center; }
+  .app { width:100%; max-width:430px; min-height:100vh; background:var(--bg); padding:0 20px 40px; position:relative; }
+  .screen { display:none; animation:fadeIn .35s ease; }
+  .screen.active { display:block; }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;} }
+
+  .hero { padding-top:56px; text-align:center; margin-bottom:22px; }
+  .hero .badge { display:inline-block; background:var(--primary-light); color:var(--primary); font-size:13px; padding:6px 14px; border-radius:999px; margin-bottom:18px; letter-spacing:.5px; }
+  .hero h1 { font-size:30px; line-height:1.4; font-weight:700; margin-bottom:12px; }
+  .hero h1 span { color:var(--primary); }
+  .hero-lead { font-size:15px; color:var(--text-secondary); line-height:1.75; }
+
+  .ob-sec { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:20px 18px; margin-bottom:14px; text-align:left; }
+  .ob-sec h3 { font-size:13px; color:var(--text-tertiary); font-weight:600; letter-spacing:1px; margin-bottom:4px; }
+  .ob-sec .h-sub { font-size:12px; color:var(--text-tertiary); margin-bottom:14px; line-height:1.5; }
+  .code-preview { text-align:center; font-size:28px; font-weight:800; letter-spacing:10px; color:var(--primary); margin-bottom:16px; padding-left:10px; }
+  .dim-toggle { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .dim-toggle:last-child { margin-bottom:0; }
+  .dim-toggle button { flex:1; min-height:56px; padding:10px 6px; border-radius:12px; border:1.5px solid var(--border); background:var(--surface); font-size:13.5px; color:var(--text-secondary); cursor:pointer; transition:all .15s; line-height:1.3; }
+  .dim-toggle button small { display:block; font-size:11px; color:var(--text-tertiary); margin-top:2px; }
+  .dim-toggle button.on { border-color:var(--primary); background:var(--primary-light); color:var(--primary); font-weight:600; }
+  .dim-toggle button.on small { color:var(--primary-mid); }
+  .ob-link { display:block; text-align:center; font-size:13px; color:var(--text-tertiary); margin:2px 0 14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+
+  .tags { display:flex; flex-wrap:wrap; gap:8px; }
+  .tag { padding:10px 14px; border-radius:999px; border:1.5px solid var(--border); background:var(--surface); font-size:13.5px; color:var(--text-secondary); cursor:pointer; transition:all .15s; min-height:44px; display:inline-flex; align-items:center; }
+  .tag.on { border-color:var(--secondary); background:var(--secondary-light); color:var(--secondary); font-weight:600; }
+
+  .freq-opts { display:flex; flex-direction:column; gap:10px; }
+  .freq-opt { display:flex; align-items:center; gap:12px; border:1.5px solid var(--border); border-radius:14px; padding:13px 14px; cursor:pointer; background:var(--surface); text-align:left; transition:all .15s; width:100%; min-height:56px; }
+  .freq-opt.on { border-color:var(--primary); background:var(--primary-light); }
+  .freq-opt .f-ic { width:38px; height:38px; border-radius:11px; background:var(--secondary-light); color:var(--secondary); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+  .freq-opt.on .f-ic { background:var(--primary); color:var(--surface); }
+  .freq-opt .f-txt { flex:1; }
+  .freq-opt b { display:block; font-size:15px; margin-bottom:2px; }
+  .freq-opt small { font-size:12px; color:var(--text-tertiary); line-height:1.45; display:block; }
+  .freq-rec { font-size:11px; background:var(--warm); color:var(--warm-text); padding:3px 8px; border-radius:999px; font-weight:600; flex-shrink:0; }
+
+  .btn { display:block; width:100%; background:var(--primary); color:var(--surface); border:none; border-radius:16px; padding:17px; font-size:17px; font-weight:600; cursor:pointer; transition:transform .1s; box-shadow:0 8px 24px -8px rgba(83,74,183,.35); margin-top:6px; }
+  .btn:active { transform:scale(.98); }
+  .btn-test { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; background:var(--surface); color:var(--primary); border:1.5px dashed var(--primary-soft); border-radius:14px; padding:14px; font-size:14.5px; font-weight:600; cursor:pointer; margin:2px 0 14px; min-height:48px; transition:all .15s; }
+  .btn-test:active { background:var(--primary-lighter); border-color:var(--primary); }
+
+  .test-banner { display:flex; align-items:center; gap:12px; background:var(--primary-lighter); border:1px dashed var(--primary-soft); border-radius:16px; padding:14px 16px; margin-bottom:16px; }
+  .test-banner .tb-txt { flex:1; font-size:13px; line-height:1.55; color:var(--text-secondary); }
+  .test-banner .tb-txt b { color:var(--primary); font-weight:600; }
+  .test-banner .tb-go { flex-shrink:0; background:var(--primary); color:var(--surface); border:none; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; min-height:38px; }
+  .test-banner .tb-close { flex-shrink:0; background:none; border:none; color:var(--text-tertiary); font-size:16px; cursor:pointer; padding:6px; min-width:32px; min-height:32px; }
+
+  .feed-top { position:sticky; top:0; z-index:10; background:var(--bg); padding:18px 0 10px; display:flex; align-items:center; gap:10px; }
+  .feed-logo { font-size:19px; font-weight:800; color:var(--primary); letter-spacing:.5px; }
+  .feed-logo small { font-size:11px; color:var(--text-tertiary); font-weight:500; letter-spacing:0; margin-left:4px; }
+  .feed-chips { margin-left:auto; display:flex; gap:6px; }
+  .chip { font-size:12px; padding:6px 11px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text-secondary); cursor:pointer; font-weight:600; min-height:30px; }
+  .chip.code { background:var(--primary-light); border-color:transparent; color:var(--primary); letter-spacing:1px; }
+
+  .feed-head { margin:8px 0 12px; }
+  .feed-head h2 { font-size:22px; font-weight:700; margin-bottom:4px; }
+  .feed-head p { font-size:12.5px; color:var(--text-tertiary); line-height:1.6; }
+  .feed-head p b { color:var(--secondary); font-weight:600; }
+
+  .filter-row { display:flex; gap:6px; overflow-x:auto; padding-bottom:12px; margin-bottom:6px; scrollbar-width:none; }
+  .filter-row::-webkit-scrollbar { display:none; }
+  .f-tag { flex-shrink:0; font-size:12.5px; padding:7px 13px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--text-secondary); cursor:pointer; min-height:32px; }
+  .f-tag.on { border-color:var(--secondary); background:var(--secondary-light); color:var(--secondary); font-weight:600; }
+
+  .ev-card { background:var(--surface); border:1px solid var(--border); border-radius:20px; margin-bottom:16px; overflow:hidden; }
+  .ev-head { padding:18px 18px 0; }
+  .ev-meta { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .ev-cat { font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; letter-spacing:.5px; }
+  .cat-model { background:var(--primary-light); color:var(--primary); }
+  .cat-policy { background:var(--warm); color:var(--warm-text); }
+  .cat-open { background:var(--secondary-light); color:var(--secondary); }
+  .cat-agent { background:var(--primary-light); color:var(--primary-mid); }
+  .cat-industry { background:var(--track-bg); color:var(--text-secondary); }
+  .cat-research { background:var(--track-bg); color:var(--text-secondary); }
+  .ev-time { font-size:11px; color:var(--text-tertiary); margin-left:auto; }
+  .ev-title { font-size:17px; font-weight:700; line-height:1.45; margin-bottom:10px; }
+
+  .ev-facts { padding:0 18px; }
+  .fact-label { display:inline-flex; align-items:center; font-size:11px; font-weight:700; color:var(--secondary); background:var(--secondary-light); padding:3px 8px; border-radius:6px; margin-bottom:8px; }
+  .ev-facts ul { list-style:none; }
+  .ev-facts li { padding-left:14px; position:relative; margin-bottom:5px; font-size:14px; line-height:1.7; color:var(--text-secondary); }
+  .ev-facts li::before { content:""; position:absolute; left:0; top:11px; width:5px; height:5px; border-radius:50%; background:var(--secondary); }
+
+  .ev-sources { padding:10px 18px 0; display:flex; flex-wrap:wrap; gap:6px; }
+  .src { font-size:11.5px; color:var(--text-secondary); background:var(--track-bg); padding:6px 10px; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+  .src::before { content:"🔗"; font-size:10px; }
+
+  .ev-lens { margin:14px; background:var(--primary-lighter); border:1px dashed var(--primary-soft); border-radius:14px; padding:14px; }
+  .lens-head { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .lens-tag { font-size:11px; font-weight:700; color:var(--primary); background:var(--primary-light); padding:3px 9px; border-radius:999px; letter-spacing:1px; }
+  .lens-ai { font-size:10px; color:var(--text-tertiary); }
+  .ev-lens p { font-size:13.5px; line-height:1.7; color:var(--text); }
+  .lens-action { margin-top:10px; padding-top:10px; border-top:1px dashed var(--primary-soft); font-size:13px; line-height:1.65; color:var(--primary-dark); }
+  .lens-action b { color:var(--primary); }
+
+  .empty { text-align:center; padding:50px 20px; color:var(--text-tertiary); font-size:14px; line-height:1.8; }
+  .feed-foot { text-align:center; font-size:12px; color:var(--text-tertiary); line-height:1.9; padding:16px 0 10px; }
+  .feed-foot a { color:var(--primary); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .demo-note { text-align:center; font-size:11px; color:var(--neutral); padding-bottom:8px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="screen active" id="s-onboard">
+    <div class="hero">
+      <div class="badge">◈ 棱镜 · Prism</div>
+      <h1>你的 AI 资讯<br>按<span>你的方式</span>折射</h1>
+      <p class="hero-lead">同一条 AI 大新闻，每个人需要的版本不一样。<br>棱镜只给你有用的那一面。</p>
+    </div>
+
+    <div class="ob-sec">
+      <h3>① 你的 AIPD 类型</h3>
+      <p class="h-sub">测试结果只是起点 —— 每一项都可以手动调整</p>
+      <div class="code-preview" id="code-preview">D T M R</div>
+      <div class="dim-toggle">
+        <button class="on" onclick="setDim(0,0,this)">深潜 Deep<small>三段深读</small></button>
+        <button onclick="setDim(0,1,this)">扫描 Broad<small>两行速览</small></button>
+      </div>
+      <div class="dim-toggle">
+        <button class="on" onclick="setDim(1,0,this)">技术 Tech<small>原理·路线</small></button>
+        <button onclick="setDim(1,1,this)">应用 Application<small>用法·影响</small></button>
+      </div>
+      <div class="dim-toggle">
+        <button class="on" onclick="setDim(2,0,this)">Build 派 Maker<small>今天就能做</small></button>
+        <button onclick="setDim(2,1,this)">洞察派 Observer<small>观察要点</small></button>
+      </div>
+      <div class="dim-toggle">
+        <button class="on" onclick="setDim(3,0,this)">追新 Realtime<small>不隔夜</small></button>
+        <button onclick="setDim(3,1,this)">沉淀 Slow<small>只看精选</small></button>
+      </div>
+    </div>
+    <button class="btn-test" onclick="location.href='index.html?from=prism'">◈ 还没测过？3 分钟测出我的 AIPD 类型 →</button>
+
+    <div class="ob-sec">
+      <h3>② 你关心的方向</h3>
+      <p class="h-sub">选 3-5 个，之后随时可改</p>
+      <div class="tags" id="interest-tags"></div>
+    </div>
+
+    <div class="ob-sec">
+      <h3>③ 你想多久收一次</h3>
+      <p class="h-sub">根据你的类型给了推荐，但你说了算</p>
+      <div class="freq-opts" id="freq-opts"></div>
+    </div>
+
+    <button class="btn" onclick="enterFeed()">生成我的棱镜</button>
+  </section>
+
+  <section class="screen" id="s-feed">
+    <div class="feed-top">
+      <span class="feed-logo">◈ 棱镜<small>Prism</small></span>
+      <div class="feed-chips">
+        <span class="chip code" id="chip-code" onclick="go('s-onboard')">DTMR</span>
+        <span class="chip" id="chip-freq" onclick="go('s-onboard')">每日 ⚙</span>
+      </div>
+    </div>
+    <div class="feed-head">
+      <h2 id="feed-title">今日速递</h2>
+      <p id="feed-sub"></p>
+    </div>
+    <div class="filter-row" id="filter-row"></div>
+    <div id="feed-list"></div>
+    <div class="demo-note">· 以上为 2026 年 7 月真实事件，来源均经权威信源核实 ·</div>
+    <div class="feed-foot">
+      事实与解读分离 · AI 解读已标注 · 每条可溯源<br>
+      <a onclick="go('s-onboard')">调整类型 / 方向 / 频率</a> · <a onclick="location.href='index.html?from=prism'">测 / 重测 AIPD</a>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const POLES=[["D","B"],["T","A"],["M","O"],["R","S"]];
+let dims=[0,0,0,0];
+let freq="daily";
+let interests=["model","agent","policy"];
+let filterTag="all";
+
+const INTERESTS=[
+ {id:"model",n:"大模型前沿"},
+ {id:"agent",n:"Agent 与应用"},
+ {id:"open",n:"开源动态"},
+ {id:"policy",n:"政策与治理"},
+ {id:"industry",n:"行业落地"},
+ {id:"research",n:"学术研究"},
+ {id:"chip",n:"芯片与算力"},
+ {id:"vc",n:"创投动向"}
+];
+
+const FREQS=[
+ {id:"daily",ic:"⚡",name:"每日速递",desc:"每天 3-5 条，重要的事绝不隔夜",rec:"R"},
+ {id:"weekly",ic:"📮",name:"每周精选",desc:"每周一期，只看真正值得看的",rec:"S"},
+ {id:"biweekly",ic:"🌙",name:"双周沉淀",desc:"两周一期，等尘埃落定看结论",rec:null}
+];
+
+/* 真实事件数据（2026年7月，权威信源核实；v2 将由「采集→AI结构化→人审」管道自动生成）
+   信息源体系：官方博客/技术报告 + 机器之心/新智元/量子位 + 央视/参考消息等权威媒体 */
+const EVENTS=[
+ {cat:"model",catName:"模型发布",tags:["model","agent"],day:0,pick:1,
+  title:"OpenAI 发布 GPT-5.6 系列，Codex 并入 ChatGPT，推出 ChatGPT Work",time:"7 月 10 日",
+  quick:["GPT-5.6 分 Sol / Terra / Luna 三档正式上线，Sol 在编码与知识工作刷新 SOTA","同步推出智能体工具 ChatGPT Work，可长时间自主完成项目"],
+  deep:["定价：Sol $5/$30、Terra $2.5/$15、Luna $1/$6（每百万 token），缓存读取享 90% 折扣","Agents' Last Exam 上 Sol 创 53.6 新高，比 Claude Fable 5 高 13.1 分；ultra 模式默认四智能体并行","ChatGPT Work 面向 Pro/Enterprise/Edu 推出，可接 Slack、Notion、Microsoft 365、Google Drive；Codex 每周用户超 500 万"],
+  sources:[["机器之心","https://mp.weixin.qq.com/s/40QPEBLoGJSsqUia6w1_mQ"],["benchr 模型数据","https://benchr.org/recent-releases"]],
+  lens:{T:"真正的信号不是跑分，是 ultra 模式默认四智能体并行——OpenAI 把竞争从模型能力转向执行架构，token 效率成了新的军备竞赛维度。",
+        A:"对使用者最实际的变化：AI 从「回答问题」走向「完成工作」。ChatGPT Work 能接你的网盘和聊天工具自动干活，值得评估哪些重复性任务可以直接委派。"},
+  act:{M:"今天就能做：用 Luna（$1/$6）替换你现有流程里的低难度调用，跑对比看质量是否打平——降本立竿见影。",
+       O:"观察要点：机器之心的判断是「OpenAI 在革 Microsoft 365 的命」——看未来一季微软 Copilot 的应对动作。"}},
+
+ {cat:"model",catName:"模型发布",tags:["model"],day:1,pick:1,
+  title:"Anthropic 发布 Claude Sonnet 5：性能接近 Opus 4.8，但不一定更便宜",time:"7 月 1 日",
+  quick:["定位「迄今最具 Agent 属性的 Sonnet」，性能接近旗舰 Opus 4.8","尝鲜价 $2/$10 至 8 月底，之后恢复 $3/$15"],
+  deep:["规划、浏览器与终端操作能力显著强于 Sonnet 4.6，接近 Opus 4.8（后者定价 $5/$25）","浏览器场景提示注入攻击成功率仅 0.93%（Opus 4.8 为 31.5%、Sonnet 4.6 为 50.7%）","换用新 tokenizer，相同内容 token 数增加 1.0-1.35 倍；Artificial Analysis 实测单任务成本比 Opus 4.8 还高约 15%"],
+  sources:[["机器之心","https://mp.weixin.qq.com/s/UcggPk5VYuPmv0kzbfpYnA"],["benchr 模型数据","https://benchr.org/recent-releases"]],
+  lens:{T:"0.93% 的提示注入成功率是被低估的亮点——Agent 安全第一次成为模型的核心卖点而非附录免责声明，这背后是安全对齐训练方法的实质进步。",
+        A:"尝鲜价看似便宜，但新 tokenizer 让相同内容多耗 1-1.35 倍 token，实测单任务成本反而更高——迁移前先拿自己的任务算总账，别只看单价。"},
+  act:{M:"今天就能做：在尝鲜价窗口用你的真实任务跑一轮成本测试，重点盯 token 消耗变化而不是单价。",
+       O:"观察要点：各家是否跟进「中档模型 + Agent 安全」的产品策略——安全指标可能成为下一个营销战场。"}},
+
+ {cat:"open",catName:"开源动态",tags:["open","model"],day:1,pick:1,
+  title:"智谱开源 GLM-5.2：Hugging Face 自掏腰包供全球免费算力",time:"6 月 17 日",
+  quick:["MIT 协议开源，1M 稳定上下文；AA 综合榜 51 分列全球前三、开源第一","Hugging Face 首次为国产模型自费提供 6 小时全球免费算力"],
+  deep:["IndexShare 机制：每四层稀疏注意力共享一个 indexer，百万 token 上下文下每 token 计算量降约 2.9 倍","FrontierSWE、Terminal-Bench 等基准上与 Claude Opus 4.8 差距收窄至 1%-4%","上线首日完成昇腾、寒武纪、昆仑芯等国产算力平台全适配；马斯克预测中国模型「或许 2027 一季度」达 Fable 级，智谱唐杰回应「用不了那么久」"],
+  sources:[["机器之心","https://mp.weixin.qq.com/s/XSUiALrxwqRAR3sJLzWZDw"],["benchr 定价数据","https://benchr.org/recent-releases"]],
+  lens:{T:"IndexShare 是真正的工程创新：把 1M 上下文的每 token 计算量压低 2.9 倍，长上下文的成本曲线被改写——这比榜单名次更值得读原文。",
+        A:"MIT 协议 + 国产算力全适配，意味着顶级模型第一次可以完全自主可控地部署——对预算有限或有合规要求的团队是结构性机会。"},
+  act:{M:"今天就能做：挑你最长的文档/代码库场景，用 GLM-5.2 的 1M 上下文跑一遍，对比现在的切片方案。",
+       O:"观察要点：一个月内基于 GLM-5.2 的衍生模型和工具链数量——判断它能否复制 DeepSeek 的生态效应。"}},
+
+ {cat:"model",catName:"模型发布",tags:["model","industry"],day:0,pick:0,
+  title:"腾讯混元 Hy3 正式发布：295B 总参、激活仅 21B",time:"7 月 8 日",
+  quick:["MoE 架构：总参 295B、激活 21B，256K 上下文，Apache 2.0 开源","官方数据：WorkBuddy 任务成功率 72%→90%，平均耗时降 34%"],
+  deep:["270 位专家盲测 2.67/4 分，超过 GLM-5.1 的 2.51/4；真实场景幻觉率从 12.5% 降至 5.4%","API 定价：输入 1 元 / 输出 4 元 / 缓存 0.25 元（每百万 token）；preview 以来日均 token 消耗增长 20 倍","Day 0 上线 Hugging Face 与魔搭，将陆续接入 OpenRouter 等海外平台"],
+  sources:[["腾讯官方新闻稿","https://www.tencent.com/zh-hk/articles/2202386.html"],["混元技术博客","https://hunyuan.tencent.com/research/100064"]],
+  lens:{T:"295B/21B 的稀疏比加上幻觉率减半，说明国内 MoE 的工程化重心已从「堆能力」转向「可靠性」——盲测超 GLM-5.1 这个对标很有意味。",
+        A:"1 元/百万 token 输入价配 90% 任务成功率，国内做 Agent 应用的底座选型需要重新算账。"},
+  act:{M:"今天就能做：如果你的产品跑在国内云上，用你的核心任务测一轮 Hy3 的成功率，对比现有底座。",
+       O:"观察要点：国内其他大厂是否跟进「1 元级」定价——价格战一旦开打，应用层的成本结构会整体重写。"}},
+
+ {cat:"policy",catName:"法律与治理",tags:["policy","industry"],day:0,pick:1,
+  title:"苹果起诉 OpenAI 及两名前员工，指控窃取商业机密",time:"7 月 10 日",
+  quick:["苹果向加州北区联邦法院起诉 OpenAI 及两名前员工","指控其系统性窃取未发布硬件的商业机密，OpenAI 回应「不感兴趣」"],
+  deep:["诉状称 OpenAI 通过招募前苹果员工、利用招聘渠道与供应商关系系统性获取机密；已有超 400 名前苹果员工加入 OpenAI","核心人物为前苹果硬件副总裁、现 OpenAI 首席硬件官 Tang Tan；OpenAI 去年以约 65 亿美元收购 Jony Ive 的 io","苹果要求法院判令停止使用相关商业机密并寻求赔偿；两家公司 2024 年曾合作将 ChatGPT 整合进 iPhone"],
+  sources:[["央视新闻","https://view.inews.qq.com/a/20260711A04ZWZ00"],["参考消息","https://www.163.com/dy/article/L1IOO8CM0514BQ68.html"]],
+  lens:{T:"值得关注的不是八卦而是边界问题：AI 硬件的核心工艺哪些算通用知识、哪些算商业机密，这个判例会给行业划线。",
+        A:"巨头间「挖人 + 诉讼」组合拳会成为常态。如果你在 AI 相关岗位流动，竞业与保密条款的实际执行力度正在变强。"},
+  act:{M:"今天就能做：如果你的团队从竞对招人，把入职隔离流程补上——这个案子就是最好的合规培训材料。",
+       O:"观察要点：法院是否颁布临时禁令。若 OpenAI 硬件计划被冻结，AI 硬件竞争格局将直接改变。"}},
+
+ {cat:"industry",catName:"创投动向",tags:["vc","industry"],day:1,pick:0,
+  title:"MiniMax 完成 160 亿港元融资，闫俊杰承诺 AGI 前零薪酬",time:"7 月 10 日",
+  quick:["配售 + 零息可转债组合，7 倍认购覆盖，80% 投向 AI 基建与模型研发","创始人闫俊杰宣布 AGI 前零薪酬，捐出个人 5% 股份（4% 激励团队 + 1% 开源基金）"],
+  deep:["配售价 268 港元/股募资约 95.4 亿，另发 65 亿零息可转债（转换价 335 港元），百余家机构参与","背景：上市解禁首日股价暴跌 18%，市值较 3 月高点缩水 80%；IPO 募资的 AI 基建预算半年已用掉 77%","另有消息称其在研 2.7 万亿参数模型 M3 Pro，最快三季度发布并计划开源"],
+  sources:[["21 财经","https://m.21jingji.com/article/20260710/herald/a3e499de44fa98b47dda23b06a9cc34d.html"],["新浪财经","https://finance.sina.cn/2026-07-10/detail-inihhvka7174378.d.html"]],
+  lens:{T:"半年烧掉 77% 基建预算、再融 160 亿继续 80% 投算力——头部玩家用真金白银投票「Scaling 未到头」，和推理效率优先的路线形成对照。",
+        A:"市值缩水 80% 与 7 倍超额认购同时发生：二级市场情绪和长线资本的判断严重分歧，别只看股价下结论。"},
+  act:{M:"今天就能做：把你依赖的模型供应商资金状况列个表——底座的存活能力是应用产品的隐性风险项。",
+       O:"观察要点：三季度 M3 Pro（传 2.7 万亿参数）是否如期开源——这是检验这轮融资故事的第一个兑现点。"}}
+];
+
+/* ---------- onboarding ---------- */
+function setDim(d,i,btn){
+  dims[d]=i;
+  const row=btn.parentElement;
+  row.querySelectorAll("button").forEach((b,bi)=>b.classList.toggle("on",bi===i));
+  document.getElementById("code-preview").textContent=code().split("").join(" ");
+  renderFreq();
+}
+function code(){ return dims.map((v,i)=>POLES[i][v]).join(""); }
+
+function renderInterests(){
+  document.getElementById("interest-tags").innerHTML=INTERESTS.map(t=>
+    `<button class="tag ${interests.includes(t.id)?"on":""}" onclick="toggleInterest('${t.id}',this)">${t.n}</button>`).join("");
+}
+function toggleInterest(id,btn){
+  if(interests.includes(id)) interests=interests.filter(x=>x!==id);
+  else interests.push(id);
+  btn.classList.toggle("on");
+}
+
+function renderFreq(){
+  const rsPole=POLES[3][dims[3]];
+  document.getElementById("freq-opts").innerHTML=FREQS.map(f=>{
+    const rec=f.rec===rsPole;
+    return `<button class="freq-opt ${freq===f.id?"on":""}" onclick="setFreq('${f.id}')">
+      <span class="f-ic">${f.ic}</span>
+      <span class="f-txt"><b>${f.name}</b><small>${f.desc}</small></span>
+      ${rec?'<span class="freq-rec">按你的类型推荐</span>':''}
+    </button>`;
+  }).join("");
+}
+function setFreq(id){ freq=id; renderFreq(); }
+
+/* ---------- feed ---------- */
+function enterFeed(){
+  if(interests.length===0){ alert("至少选一个关心的方向吧"); return; }
+  save();
+  renderFeed();
+  go("s-feed");
+}
+function go(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+function renderFeed(){
+  const c=code();
+  const isDeep=dims[0]===0, isTech=dims[1]===0, isMaker=dims[2]===0;
+  document.getElementById("chip-code").textContent=c;
+  const fq=FREQS.find(f=>f.id===freq);
+  document.getElementById("chip-freq").textContent=fq.name.slice(0,2)+" ⚙";
+  document.getElementById("feed-title").textContent={daily:"今日速递",weekly:"本周精选",biweekly:"双周沉淀"}[freq];
+  document.getElementById("feed-sub").innerHTML=
+    `为 <b>${c}</b> 折射：${isDeep?"深读版":"速览版"} · ${isTech?"技术视角":"应用视角"} · ${isMaker?"附动手建议":"附观察要点"} · ${fq.name}`;
+
+  const myTags=["all",...interests];
+  document.getElementById("filter-row").innerHTML=myTags.map(t=>{
+    const n=t==="all"?"全部":INTERESTS.find(x=>x.id===t).n;
+    return `<button class="f-tag ${filterTag===t?"on":""}" onclick="setFilter('${t}')">${n}</button>`;
+  }).join("");
+
+  let list=EVENTS.filter(e=>e.tags.some(t=>interests.includes(t)));
+  if(freq==="daily") list=list.filter(e=>e.day===0);
+  if(freq==="biweekly") list=list.filter(e=>e.pick===1);
+  if(filterTag!=="all") list=list.filter(e=>e.tags.includes(filterTag));
+
+  if(list.length===0){
+    document.getElementById("feed-list").innerHTML=`<div class="empty">这个方向暂时没有新事件<br>换个筛选看看，或等下一期棱镜</div>`;
+    return;
+  }
+
+  let banner="";
+  try{
+    if(!localStorage.getItem("prism_from_test") && !localStorage.getItem("prism_banner_off")){
+      banner=`<div class="test-banner" id="test-banner">
+        <span class="tb-txt">你的棱镜目前基于<b>手动设置</b><br>测一次 AIPD，折射得更准</span>
+        <button class="tb-go" onclick="location.href='index.html?from=prism'">去测 3 分钟</button>
+        <button class="tb-close" onclick="dismissBanner()">✕</button>
+      </div>`;
+    }
+  }catch(e){}
+
+  document.getElementById("feed-list").innerHTML=banner+list.map(e=>{
+    const facts=isDeep?e.deep:e.quick;
+    const lens=isTech?e.lens.T:e.lens.A;
+    const act=isMaker?e.act.M:e.act.O;
+    const actLabel=isMaker?"今天就能做":"观察要点";
+    return `<article class="ev-card">
+      <div class="ev-head">
+        <div class="ev-meta"><span class="ev-cat cat-${e.cat}">${e.catName}</span><span class="ev-time">${e.time}</span></div>
+        <div class="ev-title">${e.title}</div>
+      </div>
+      <div class="ev-facts">
+        <span class="fact-label">事实 · 可溯源</span>
+        <ul>${facts.map(f=>`<li>${f}</li>`).join("")}</ul>
+      </div>
+      <div class="ev-sources">${e.sources.map(s=>`<a class="src" href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join("")}</div>
+      <div class="ev-lens">
+        <div class="lens-head"><span class="lens-tag">你的棱镜 · ${c}</span><span class="lens-ai">AI 生成解读，仅供参考</span></div>
+        <p>${lens}</p>
+        <div class="lens-action"><b>${actLabel}：</b>${act.replace(/^(今天就能做|动手清单|观察要点)：/,"")}</div>
+      </div>
+    </article>`;
+  }).join("");
+}
+function setFilter(t){ filterTag=t; renderFeed(); }
+function dismissBanner(){
+  try{ localStorage.setItem("prism_banner_off","1"); }catch(e){}
+  const b=document.getElementById("test-banner");
+  if(b) b.remove();
+}
+
+/* ---------- persistence & AIPD handoff ---------- */
+function save(){
+  try{ localStorage.setItem("prism_profile",JSON.stringify({dims,freq,interests})); }catch(e){}
+}
+function load(){
+  try{
+    const p=JSON.parse(localStorage.getItem("prism_profile"));
+    if(p){ dims=p.dims||dims; freq=p.freq||freq; interests=p.interests||interests; }
+  }catch(e){}
+  const m=location.search.match(/code=([DBTAMORS]{4})/i);
+  if(m){
+    const c=m[1].toUpperCase();
+    dims=[0,1,2,3].map(i=>POLES[i][1]===c[i]?1:0);
+    freq=c[3]==="S"?"weekly":"daily";
+    try{ localStorage.setItem("prism_from_test","1"); }catch(e){}
+  }
+}
+function init(){
+  load();
+  document.getElementById("code-preview").textContent=code().split("").join(" ");
+  document.querySelectorAll(".dim-toggle").forEach((row,d)=>{
+    row.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===dims[d]));
+  });
+  renderInterests();
+  renderFreq();
+}
+init();
+</script>
+</body>
+</html>

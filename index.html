@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AIPD · 找到你的 AI 资讯人格</title>
+<style>
+  :root {
+    --bg: #F4F3EF;
+    --surface: #fff;
+    --text: #2C2C2A;
+    --text-secondary: #6b6a64;
+    --text-tertiary: #9a988f;
+    --primary: #534AB7;
+    --primary-light: #EEEDFE;
+    --primary-lighter: #F7F6FE;
+    --primary-soft: #CECBF6;
+    --primary-mid: #7F77DD;
+    --primary-dark: #26215C;
+    --secondary: #4A9A9F;
+    --secondary-light: #E3F3F4;
+    --secondary-lighter: #E1F5EE;
+    --border: #e6e4dc;
+    --border-light: #e0ded6;
+    --track-bg: #F1EFE8;
+    --people-bg: #FAFBF9;
+    --neutral: #B7B5AB;
+    --warm: #FAEEDA;
+    --warm-text: #854F0B;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; justify-content:center; }
+  .app { width:100%; max-width:430px; min-height:100vh; background:var(--bg); padding:0 20px 40px; position:relative; }
+  .screen { display:none; animation:fadeIn .35s ease; }
+  .screen.active { display:block; }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;} }
+
+  .hero { padding-top:64px; text-align:center; }
+  .hero .badge { display:inline-block; background:var(--primary-light); color:var(--primary); font-size:13px; padding:6px 14px; border-radius:999px; margin-bottom:20px; letter-spacing:.5px; }
+  .hero h1 { font-size:32px; line-height:1.35; font-weight:700; margin-bottom:14px; }
+  .hero h1 span { color:var(--primary); }
+  .hero-lead { font-size:17px; color:var(--text-secondary); line-height:1.7; margin-bottom:6px; font-weight:500; }
+  .hero-sub { font-size:14px; color:var(--text-tertiary); line-height:1.7; margin-bottom:28px; }
+  .hero-meta { font-size:13px; color:var(--text-tertiary); margin-top:22px; }
+  .dims { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:32px; }
+  .dim-chip { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 12px; text-align:left; }
+  .dim-chip .en { display:block; font-size:13px; color:var(--primary); font-weight:600; letter-spacing:.3px; margin-bottom:2px; }
+  .dim-chip b { display:block; font-size:14px; margin-bottom:2px; }
+  .dim-chip small { font-size:12px; color:var(--text-tertiary); }
+  .btn { display:block; width:100%; background:var(--primary); color:var(--surface); border:none; border-radius:16px; padding:17px; font-size:17px; font-weight:600; cursor:pointer; transition:transform .1s, opacity .2s, box-shadow .2s; }
+  .btn:active { transform:scale(.98); }
+  .btn.ghost { background:transparent; color:var(--text-secondary); font-weight:400; font-size:14px; margin-top:12px; }
+  .btn-start { display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 8px 24px -8px rgba(83,74,183,.35); }
+  .btn-start .arrow { display:inline-block; font-size:18px; animation:bounce 1.6s ease-in-out infinite; }
+  @keyframes bounce { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(4px); } }
+
+  .topbar { display:flex; align-items:center; gap:14px; padding:22px 0 26px; }
+  .back { width:34px; height:34px; border-radius:50%; border:1px solid var(--border-light); background:var(--surface); color:var(--text-secondary); font-size:16px; cursor:pointer; flex-shrink:0; }
+  .progress { flex:1; height:6px; background:var(--border); border-radius:99px; overflow:hidden; }
+  .progress i { display:block; height:100%; background:var(--primary); border-radius:99px; transition:width .3s ease; }
+  .step-label { font-size:13px; color:var(--text-tertiary); flex-shrink:0; }
+
+  .q-tag { font-size:13px; color:var(--primary); background:var(--primary-light); display:inline-block; padding:5px 12px; border-radius:999px; margin-bottom:16px; }
+  .q-title { font-size:21px; font-weight:600; line-height:1.5; margin-bottom:28px; min-height:60px; }
+  .opt { display:block; width:100%; text-align:left; background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:18px; font-size:15.5px; line-height:1.55; color:var(--text); margin-bottom:12px; cursor:pointer; transition:border-color .15s, background .15s; }
+  .opt:active { border-color:var(--primary); background:var(--primary-lighter); }
+
+  .q-poles { display:flex; justify-content:space-between; gap:14px; margin-bottom:22px; }
+  .pole { flex:1; background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:16px; font-size:14px; line-height:1.6; }
+  .pole .letter { display:inline-block; width:24px; height:24px; line-height:24px; text-align:center; border-radius:8px; font-size:13px; font-weight:600; margin-bottom:8px; }
+  .pole-a .letter { background:var(--secondary-light); color:var(--secondary); }
+  .pole-b .letter { background:var(--primary-light); color:var(--primary); }
+  .pole .text { color:var(--text); }
+  .scale-prompt { text-align:center; font-size:13px; color:var(--text-tertiary); margin:28px 0 16px; }
+  .scale-circles { display:flex; justify-content:space-between; align-items:center; padding:0; }
+  .circle { background:transparent; border:none; padding:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; min-width:56px; min-height:56px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .circle span { display:block; border-radius:50%; border:2px solid; transition:all .18s ease; }
+  .circle:nth-child(1) span { width:48px; height:48px; }
+  .circle:nth-child(2) span { width:32px; height:32px; }
+  .circle:nth-child(3) span { width:40px; height:40px; }
+  .circle:nth-child(4) span { width:32px; height:32px; }
+  .circle:nth-child(5) span { width:48px; height:48px; }
+  .circle:nth-child(1) span, .circle:nth-child(2) span { border-color:var(--secondary); }
+  .circle:nth-child(3) span { border-color:var(--neutral); }
+  .circle:nth-child(4) span, .circle:nth-child(5) span { border-color:var(--primary-mid); }
+  .circle:nth-child(1).selected span, .circle:nth-child(2).selected span { background:var(--secondary); border-color:var(--secondary); }
+  .circle:nth-child(3).selected span { background:var(--neutral); border-color:var(--neutral); }
+  .circle:nth-child(4).selected span, .circle:nth-child(5).selected span { background:var(--primary-mid); border-color:var(--primary-mid); }
+  .scale-foot { display:flex; justify-content:space-between; font-size:12px; color:var(--text-tertiary); margin-top:12px; padding:0 4px; }
+  .scale-foot span { flex:1; text-align:center; }
+  .scale-foot span:first-child { text-align:left; }
+  .scale-foot span:last-child { text-align:right; }
+
+  .result-card { background:var(--surface); border-radius:28px; padding:0; margin-top:18px; border:1px solid var(--border); box-shadow:0 14px 40px -18px rgba(83,74,183,.18); position:relative; overflow:hidden; }
+  .result-card::before { content:""; position:absolute; top:0; left:0; right:0; height:6px; background:linear-gradient(90deg,var(--secondary) 0%,var(--primary) 50%,var(--primary-mid) 100%); }
+
+  .r-hero { background:linear-gradient(180deg,var(--primary-lighter) 0%,var(--surface) 100%); padding:34px 24px 28px; text-align:center; border-bottom:1px dashed var(--border); }
+  .r-hero-meta { display:inline-flex; align-items:center; gap:8px; margin-bottom:16px; }
+  .r-code { font-size:12px; letter-spacing:3px; color:var(--primary); font-weight:700; background:var(--primary-light); padding:5px 11px; border-radius:999px; }
+  .r-rare { font-size:11px; background:var(--warm); color:var(--warm-text); padding:5px 9px; border-radius:999px; font-weight:600; }
+  .r-type-badge { width:84px; height:84px; border-radius:50%; margin:0 auto 16px; background:linear-gradient(135deg,var(--secondary) 0%,var(--primary) 100%); color:var(--surface); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; letter-spacing:2px; box-shadow:0 10px 28px -10px rgba(83,74,183,.45); }
+  .r-name { font-size:40px; font-weight:800; margin-bottom:12px; color:var(--primary); line-height:1.15; }
+  .r-tag { font-size:16px; color:var(--text-secondary); line-height:1.75; max-width:280px; margin:0 auto; }
+
+  .r-sec { padding:26px 22px; border-bottom:1px solid var(--track-bg); }
+  .r-sec:last-of-type { border-bottom:none; }
+  .r-sec h3 { font-size:13px; color:var(--text-tertiary); font-weight:600; margin-bottom:18px; letter-spacing:1px; }
+
+  .bar-row { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .bar-row:last-child { margin-bottom:0; }
+  .bar-row .lab { width:70px; font-size:11px; color:var(--text-secondary); font-weight:500; text-align:left; flex-shrink:0; }
+  .bar-row .lab.right { text-align:right; }
+  .bar-track { flex:1; height:4px; border-radius:2px; position:relative; background:linear-gradient(90deg,var(--secondary) 0%,#c8d6d3 35%,var(--neutral) 50%,#bfb7d8 65%,var(--primary-mid) 100%); }
+  .bar-dot { position:absolute; top:50%; width:10px; height:10px; background:var(--surface); border:2.5px solid var(--neutral); border-radius:50%; transform:translate(-50%,-50%); transition:left .6s ease, border-color .6s ease; z-index:1; }
+  .bar-dot.a { border-color:var(--secondary); }
+  .bar-dot.b { border-color:var(--primary); }
+
+  .r-people-sec { background:var(--people-bg); }
+  .r-people { font-size:14.5px; line-height:1.7; color:var(--text); border-radius:14px; }
+  .r-people::before { content:"\""; color:var(--primary); font-size:20px; font-weight:700; margin-right:4px; }
+
+  .recipe { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .recipe li { list-style:none; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; font-size:13px; line-height:1.55; }
+  .recipe .ic { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:10px; background:var(--secondary-lighter); color:var(--secondary); font-size:12px; font-weight:700; margin-bottom:8px; }
+  .recipe .rt { display:block; font-size:12px; color:var(--text-tertiary); margin-bottom:3px; }
+
+  .r-footer-card { text-align:center; font-size:11px; color:var(--text-tertiary); padding:18px 0 24px; letter-spacing:1px; }
+
+  .result-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+  .btn-share { background:var(--primary-dark); }
+  .btn-share.secondary { background:var(--surface); color:var(--primary-dark); border:1.5px solid var(--border); }
+
+  .cta { background:linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 100%); border-radius:20px; padding:26px 22px; margin-top:22px; color:var(--surface); text-align:center; position:relative; overflow:hidden; box-shadow:0 12px 32px -12px rgba(38,33,92,.35); }
+  .cta::before { content:""; position:absolute; top:-30px; right:-30px; width:100px; height:100px; border-radius:50%; background:rgba(255,255,255,.06); }
+  .cta b { display:block; font-size:18px; margin-bottom:8px; letter-spacing:-.3px; }
+  .cta p { font-size:13.5px; color:var(--primary-soft); line-height:1.7; margin-bottom:18px; }
+  .cta .btn-prism { display:inline-flex; align-items:center; gap:8px; background:var(--surface); color:var(--primary); border:none; border-radius:14px; padding:14px 28px; font-size:15.5px; font-weight:700; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.2); transition:transform .15s,box-shadow .15s; }
+  .cta .btn-prism:active { transform:scale(.97); }
+  .cta .btn-prism .arr { display:inline-block; font-size:18px; animation:ctaBounce 1.6s ease-in-out infinite; }
+  @keyframes ctaBounce { 0%,100%{ transform:translateX(0); } 50%{ transform:translateX(5px); } }
+  .share-hint { text-align:center; font-size:13px; color:var(--text-tertiary); margin-top:20px; line-height:1.7; }
+  .footer { text-align:center; font-size:12px; color:var(--text-tertiary); margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section class="screen active" id="s-welcome">
+    <div class="hero">
+      <div class="badge">AIPD · AI Personality Decoder</div>
+      <h1>找到你的 <span>AI 资讯人格</span></h1>
+      <p class="hero-lead">AI 资讯成千上万，你的打开方式是什么？</p>
+      <p class="hero-sub">12 道题，解码你的 AIPD 类型与专属资讯配方。</p>
+      <div class="dims">
+        <div class="dim-chip">
+          <span class="en">Deep / Broad</span>
+          <b>深潜 / 扫描</b>
+          <small>你读多深</small>
+        </div>
+        <div class="dim-chip">
+          <span class="en">Tech / Application</span>
+          <b>技术 / 应用</b>
+          <small>你看哪面</small>
+        </div>
+        <div class="dim-chip">
+          <span class="en">Maker / Observer</span>
+          <b>Build 派 / 洞察派</b>
+          <small>你为何看</small>
+        </div>
+        <div class="dim-chip">
+          <span class="en">Realtime / Slow</span>
+          <b>追新 / 沉淀</b>
+          <small>你多快看</small>
+        </div>
+      </div>
+      <button class="btn btn-start" onclick="go('s-identity')">
+        开始测试
+        <span class="arrow">↓</span>
+      </button>
+      <div class="hero-meta">⏱ 约 3 分钟 · 4 维度 · 16 种 AIPD 类型</div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-identity">
+    <div class="topbar">
+      <button class="back" onclick="go('s-welcome')">←</button>
+      <div class="progress"><i style="width:6%"></i></div>
+      <span class="step-label">热身</span>
+    </div>
+    <div class="q-tag">开始之前</div>
+    <div class="q-title">你现在的身份，最接近哪一种？</div>
+    <div id="identity-opts"></div>
+  </section>
+
+  <section class="screen" id="s-quiz">
+    <div class="topbar">
+      <button class="back" onclick="prevQ()">←</button>
+      <div class="progress"><i id="prog" style="width:10%"></i></div>
+      <span class="step-label" id="step-label">1 / 12</span>
+    </div>
+    <div class="q-tag" id="q-tag"></div>
+    <div class="q-title" id="q-title"></div>
+    <div id="q-opts"></div>
+  </section>
+
+  <section class="screen" id="s-result">
+    <div class="result-card" id="share-card">
+      <div class="r-hero">
+        <div class="r-hero-meta">
+          <span class="r-code" id="r-code"></span>
+          <span class="r-rare" id="r-rare"></span>
+        </div>
+        <div class="r-type-badge" id="r-type-badge"></div>
+        <div class="r-name" id="r-name"></div>
+        <div class="r-tag" id="r-tagline"></div>
+      </div>
+
+      <div class="r-sec">
+        <h3>你的四维倾向</h3>
+        <div id="r-bars"></div>
+      </div>
+
+      <div class="r-sec r-people-sec">
+        <h3>和你同类的人</h3>
+        <div class="r-people" id="r-people"></div>
+      </div>
+
+      <div class="r-sec">
+        <h3>专属资讯配方</h3>
+        <ul class="recipe" id="r-recipe"></ul>
+      </div>
+
+      <div class="r-footer-card">AIPD · AI 资讯人格解码</div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-share" onclick="saveShareImage()">保存分享图</button>
+      <button class="btn btn-share secondary" onclick="copyResult()">复制文案</button>
+    </div>
+
+    <div class="cta">
+      <b>◈ 生成你的专属棱镜</b>
+      <p>「棱镜 Prism」—— 同一条 AI 大新闻，按你的 AIPD 类型折射：你想看的深度、视角和频率。</p>
+      <button class="btn-prism" onclick="subscribe()">带上我的类型，进入棱镜<span class="arr">→</span></button>
+    </div>
+
+    <button class="btn ghost" onclick="restart()">↺ 重新测一次</button>
+    <div class="footer">AI 资讯人格测试 v1.0 · 数据仅用于产品研究</div>
+  </section>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+const IDENTITIES = ["🎓 在校学生","🚀 创业者","💼 职场人（非 AI 岗）","🔬 AI 从业者 / 研究者","🌱 纯好奇的小白"];
+
+const QUESTIONS = [
+ {dim:"DB", tag:"深度偏好", t:"深夜刷到一篇《万字长文：Agent 元年复盘》，你会：", a:["收藏，周末泡杯咖啡逐段读完","直接拉到文末小结，抓 3 个要点就走"], pole:["D","B"]},
+ {dim:"DB", tag:"深度偏好", t:"你更享受哪种状态：", a:["把一个 AI 话题彻底搞懂，成为朋友里最懂的人","什么新东西都知道一点，聊什么都能接上话"], pole:["D","B"]},
+ {dim:"DB", tag:"深度偏好", t:"你关注的 AI 内容源（公众号 / 博主 / newsletter）大概是：", a:["少而精，每篇必读","几十个，靠标题筛选，大部分只扫一眼"], pole:["D","B"]},
+ {dim:"TA", tag:"关注焦点", t:"「GPT-6 发布」，你最想先知道：", a:["架构改了什么？跑分提升多少？","它能帮我做什么以前做不到的事？"], pole:["T","A"]},
+ {dim:"TA", tag:"关注焦点", t:"读 AI 资讯时，更容易吸引你的是：", a:["技术路线之争（开源 vs 闭源、Scaling Law 还灵不灵）","谁用 AI 做出了新产品、新玩法、新的工作方式"], pole:["T","A"]},
+ {dim:"TA", tag:"关注焦点", t:"朋友问你「这个 AI 为什么这么强」，你会：", a:["兴奋地讲原理，哪怕对方眼神逐渐迷离","掏出手机，直接演示它能干什么"], pole:["T","A"]},
+ {dim:"MO", tag:"使用目的", t:"看到一个新 AI 工具的介绍，你的第一反应：", a:["马上注册试用，亲手摸一遍","先看看别人的评价，知道有这东西就够了"], pole:["M","O"]},
+ {dim:"MO", tag:"使用目的", t:"你关注 AI 资讯的主要目的是：", a:["找到能立刻改进我工作 / 学习 / 项目的东西","理解行业往哪走，保证自己不掉队"], pole:["M","O"]},
+ {dim:"MO", tag:"使用目的", t:"一个月后回头看，你希望这些资讯给你留下的是：", a:["几个真正用起来的工具和方法","一张更清晰的行业地图"], pole:["M","O"]},
+ {dim:"RS", tag:"时效偏好", t:"OpenAI 深夜发布重磅新品，你会：", a:["当晚或第二天一早看完所有相关信息","等一周，看靠谱的人消化之后的分析"], pole:["R","S"]},
+ {dim:"RS", tag:"时效偏好", t:"对「今天吹爆、明天辟谣」的热点反转，你的态度：", a:["反转也是信息，我要全程在场","正因如此，我从不第一时间跟进"], pole:["R","S"]},
+ {dim:"RS", tag:"时效偏好", t:"你更愿意订阅哪种 AI 资讯服务：", a:["每日快讯，重要的事绝不隔夜","每周精选，只看真正值得看的"], pole:["R","S"]}
+];
+
+const PERSONAS = {
+ DTMR:{name:"硬核猎手",tag:"新模型发布当晚，你已经在读技术报告、准备复现了。",people:"算法工程师、AI 方向研究生、开源社区活跃分子",rare:4,recipe:[["源","arXiv 每日精选 + 头部实验室技术博客"],["频","日推 — 你等不了一周"],["形","长文精读，每条附论文与代码链接"],["行","每周挑 1 篇复现，深度会变成你的壁垒"]]},
+ DTMS:{name:"深耕匠人",tag:"你不追热闹，但你吃透的每项技术都真正属于你。",people:"资深工程师、博士生、技术书籍作者",rare:5,recipe:[["源","经典论文 + 高质量技术专栏"],["频","周更足够 — 共识比速度重要"],["形","深度教程与综述，拒绝碎片化"],["行","为每个吃透的主题写一篇笔记，输出倒逼输入"]]},
+ DTOR:{name:"前沿瞭望员",tag:"你不写代码，但技术路线之争你比谁都看得清。",people:"技术管理者、行业分析师、科技记者",rare:5,recipe:[["源","技术日报 + 争论双方一手原文"],["频","日推 — 你的价值在于领先半步"],["形","路线对照式深读，多方观点并列"],["行","定期输出判断，让洞察变成个人品牌"]]},
+ DTOS:{name:"学院派智者",tag:"热点如潮水，你只捡退潮后留在沙滩上的珍珠。",people:"高校教师、期刊评审、资深研究员",rare:4,recipe:[["源","月度技术综述 + 高被引论文盘点"],["频","月更 — 时间会帮你过滤噪音"],["形","系统性长文，附完整引用链"],["行","把综述整理进自己的知识体系"]]},
+ DAMR:{name:"效率极客",tag:"新工具上线当天，你已经把它塞进了自己的工作流。",people:"独立开发者、超级个体、效率博主",rare:6,recipe:[["源","工具聚合站 + 深度评测频道"],["频","日推 — 早用一天就是优势"],["形","评测长文 + 可复制的工作流模板"],["行","每月复盘：留下的工具才是真需求"]]},
+ DAMS:{name:"稳健实践家",tag:"你从不当小白鼠，但验证过的方案你会用到极致。",people:"企业技术负责人、IT 主管、流程管理者",rare:6,recipe:[["源","周报「已验证」专栏 + 落地案例库"],["频","周更 — 让别人先踩坑"],["形","案例深度拆解，附成本与风险"],["行","建立自己的「引入检查清单」"]]},
+ DAOR:{name:"产品鉴赏家",tag:"每个爆款 AI 产品你都深度体验过——为了看懂，不是使用。",people:"产品经理、投资人、体验设计师",rare:5,recipe:[["源","产品动态日报 + 融资快讯"],["频","日推 — 爆款窗口稍纵即逝"],["形","交互拆解 + 商业模式分析"],["行","每周写一篇产品观察，攒你的案例库"]]},
+ DAOS:{name:"战略规划师",tag:"你只看已成趋势的方向，但看就要看到底层逻辑。",people:"战略岗、咨询顾问、政策制定参与者",rare:5,recipe:[["源","月度趋势报告 + 行业渗透率数据"],["频","月更 — 战略不需要日新闻"],["形","数据驱动的深度报告"],["行","维护一张自己的行业趋势地图"]]},
+ BTMR:{name:"技术冲浪者",tag:"什么新技术都要摸一下，你的广度让专家都吃惊。",people:"全栈工程师、技术极客、黑客松常客",rare:7,recipe:[["源","技术快讯流 + GitHub Trending"],["频","日推 — 冲浪就要赶浪头"],["形","卡片速览 + 一键试玩链接"],["行","广度是雷达，每季度挑一项钻深"]]},
+ BTMS:{name:"工具箱收藏家",tag:"你的收藏夹里躺着一百种技术方案，需要时总能掏出对的那个。",people:"兼职开发者、转码学习者、技术爱好者",rare:7,recipe:[["源","周度技术清单 + 精选合集"],["频","周更 — 攒着慢慢消化"],["形","清单式速览，方便归档检索"],["行","给收藏建标签体系，别让它吃灰"]]},
+ BTOR:{name:"科技雷达",tag:"技术圈的大事小情，你永远是朋友圈里最先知道的。",people:"科技媒体人、技术猎头、社区运营",rare:6,recipe:[["源","技术头条日推 + 关键人物动态"],["频","日推 — 你的人设就是消息灵通"],["形","标题流 + 30 秒摘要"],["行","把信息差变成社交货币，主动分享"]]},
+ BTOS:{name:"理性旁观者",tag:"你每周扫一眼技术大事，只信最后达成的共识。",people:"非技术背景管理者、跨行观察者",rare:6,recipe:[["源","周报速览版 + 「本周共识」栏目"],["频","周更 — 不被反转浪费时间"],["形","卡片速览，标注可信度"],["行","有疑问时回看原始来源，保持独立判断"]]},
+ BAMR:{name:"机会嗅探者",tag:"你广撒网扫描一切 AI 动向，寻找下一个能落地的机会。",people:"创业者、增长操盘手、自由职业者",rare:8,recipe:[["源","应用快讯 + 商业化案例流"],["频","日推 — 机会不等人"],["形","「可抄作业」清单 + 变现路径标注"],["行","每周挑 1 个机会做 48 小时小实验"]]},
+ BAMS:{name:"务实采纳者",tag:"你广泛了解 AI 能干什么，别人跑通了你立刻跟上。",people:"中小企业主、职场效率党、团队负责人",rare:9,recipe:[["源","周报 + 上手指南合集"],["频","周更 — 成熟一个用一个"],["形","速览卡片，附「跟进成本」标注"],["行","每月引入 1 个新工具，小步快跑"]]},
+ BAOR:{name:"潮流观察家",tag:"AI 圈的热闹你一个不落，你是饭桌上的谈资担当。",people:"媒体运营、大学生、内容创作者",rare:8,recipe:[["源","热点日报 + 社交平台趋势"],["频","日推 — 热点凉了就没意思了"],["形","轻快短讯 + 梗图语境解释"],["行","试着从谈资升级为观点，你有这个潜质"]]},
+ BAOS:{name:"稳健观潮者",tag:"你每周了解大势就好，坚决拒绝信息焦虑。",people:"政策研究者、企业高管、理性生活家",rare:9,recipe:[["源","周报卡片速览 + 月度大盘点"],["频","周更 — 你的节奏你做主"],["形","极简卡片，只推已验证的共识"],["行","留 10% 注意力给「反共识」信号即可"]]}
+};
+
+let identity=null, qIdx=0, answers=[], scores={};
+
+function go(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); document.getElementById(id).classList.add("active"); window.scrollTo(0,0); }
+
+function initIdentity(){
+  const box=document.getElementById("identity-opts");
+  box.innerHTML=IDENTITIES.map((t,i)=>`<button class="opt" onclick="pickIdentity(${i})">${t}</button>`).join("");
+}
+function pickIdentity(i){ identity=IDENTITIES[i]; qIdx=0; answers=[]; renderQ(); go("s-quiz"); }
+
+function renderQ(){
+  const q=QUESTIONS[qIdx];
+  document.getElementById("q-tag").textContent=q.tag;
+  document.getElementById("q-title").textContent=q.t;
+  document.getElementById("step-label").textContent=(qIdx+1)+" / "+QUESTIONS.length;
+  document.getElementById("prog").style.width=(10+((qIdx)/QUESTIONS.length)*90)+"%";
+  const html=`<div class="q-poles">
+      <div class="pole pole-a"><span class="letter">A</span><div class="text">${q.a[0]}</div></div>
+      <div class="pole pole-b"><span class="letter">B</span><div class="text">${q.a[1]}</div></div>
+    </div>
+    <div class="scale-prompt">选择倾向程度</div>
+    <div class="scale-circles">
+      <button class="circle" data-score="1" onclick="pick(1,0)"><span></span></button>
+      <button class="circle" data-score="2" onclick="pick(2,1)"><span></span></button>
+      <button class="circle" data-score="3" onclick="pick(3,2)"><span></span></button>
+      <button class="circle" data-score="4" onclick="pick(4,3)"><span></span></button>
+      <button class="circle" data-score="5" onclick="pick(5,4)"><span></span></button>
+    </div>
+    <div class="scale-foot">
+      <span>选 A</span>
+      <span>中立</span>
+      <span>选 B</span>
+    </div>`;
+  document.getElementById("q-opts").innerHTML=html;
+  if(answers[qIdx]) setSelected(answers[qIdx]-1);
+}
+function setSelected(idx){
+  document.querySelectorAll(".circle").forEach((c,i)=>c.classList.toggle("selected", i===idx));
+}
+function pick(score, idx){
+  answers[qIdx]=score;
+  setSelected(idx);
+  setTimeout(()=>{
+    if(qIdx<QUESTIONS.length-1){ qIdx++; renderQ(); } else finish();
+  }, 450);
+}
+function prevQ(){ if(qIdx>0){ qIdx--; renderQ(); } else go("s-identity"); }
+
+function finish(){
+  const sums={DB:0,TA:0,MO:0,RS:0};
+  QUESTIONS.forEach((q,i)=> sums[q.dim]+=answers[i]);
+  const dims=[
+    {code:"DB", a:"D", b:"B", aName:"Deep", bName:"Broad"},
+    {code:"TA", a:"T", b:"A", aName:"Tech", bName:"Application"},
+    {code:"MO", a:"M", b:"O", aName:"Maker", bName:"Observer"},
+    {code:"RS", a:"R", b:"S", aName:"Realtime", bName:"Slow"}
+  ];
+  let code="";
+  dims.forEach(d=>{
+    const sum=sums[d.code];
+    if(sum<9) code+=d.a; else code+=d.b;
+  });
+  const p=PERSONAS[code];
+  document.getElementById("r-code").textContent=code.split("").join(" ");
+  document.getElementById("r-type-badge").textContent=code;
+  document.getElementById("r-name").textContent=p.name;
+  document.getElementById("r-tagline").textContent=p.tag;
+  document.getElementById("r-rare").textContent="约 "+p.rare+"% 同型";
+  document.getElementById("r-people").textContent=p.people;
+  document.getElementById("r-bars").innerHTML=dims.map(d=>{
+    const sum=sums[d.code];
+    const pct=((sum-3)/12)*100;
+    const cls=pct<50?"a":pct>50?"b":"";
+    return `<div class="bar-row"><span class="lab">${d.aName}</span><div class="bar-track"><div class="bar-dot ${cls}" style="left:${pct}%"></div></div><span class="lab right">${d.bName}</span></div>`;
+  }).join("");
+  const recipeMap={"源":["看","看什么"],"频":["频","多久看"],"形":["读","怎么看"],"行":["做","做什么"]};
+  document.getElementById("r-recipe").innerHTML=p.recipe.map(r=>{
+    const m=recipeMap[r[0]];
+    return `<li><span class="ic">${m[0]}</span><span class="rt">${m[1]}</span>${r[1]}</li>`;
+  }).join("");
+  const record={identity,answers,sums,code,time:new Date().toISOString()};
+  try{ const log=JSON.parse(localStorage.getItem("ai_persona_log")||"[]"); log.push(record); localStorage.setItem("ai_persona_log",JSON.stringify(log)); }catch(e){}
+  console.log("答题记录（v1.0 将写入 Supabase）:",record);
+  document.getElementById("prog").style.width="100%";
+  go("s-result");
+}
+function subscribe(){
+  const c=document.getElementById("r-code").textContent.replace(/\s/g,"");
+  location.href="prism.html?code="+(c||"");
+}
+function saveShareImage(){
+  const card=document.getElementById("share-card");
+  if(!card){ alert("分享卡片未准备好"); return; }
+  if(typeof html2canvas==="undefined"){
+    alert("分享图功能需要联网加载 html2canvas，请检查网络后重试");
+    return;
+  }
+  html2canvas(card, {scale:2, backgroundColor:"var(--surface)fff", useCORS:true}).then(canvas=>{
+    const link=document.createElement("a");
+    link.download="AIPD_我的AI资讯人格.png";
+    link.href=canvas.toDataURL("image/png");
+    link.click();
+  }).catch(err=>{
+    console.error(err);
+    alert("生成分享图失败，请直接截图分享");
+  });
+}
+function copyResult(){
+  const code=document.getElementById("r-code").textContent.trim();
+  const name=document.getElementById("r-name").textContent.trim();
+  const tag=document.getElementById("r-tagline").textContent.trim();
+  const text=`我的 AIPD 类型是 ${code} · ${name}。${tag} 测测你是什么型？`;
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(()=>{
+      alert("文案已复制，快去分享吧！");
+    }).catch(()=>fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text){
+  const ta=document.createElement("textarea");
+  ta.value=text;
+  ta.style.position="fixed";
+  ta.style.opacity="0";
+  document.body.appendChild(ta);
+  ta.select();
+  try{
+    const ok=document.execCommand("copy");
+    alert(ok?"文案已复制，快去分享吧！":"复制失败，请手动截图分享");
+  }catch(e){
+    alert("复制失败，请手动截图分享");
+  }
+  document.body.removeChild(ta);
+}
+function restart(){ identity=null; qIdx=0; answers=[]; go("s-welcome"); }
+initIdentity();
+if(location.search.indexOf("from=prism")>-1){
+  const badge=document.querySelector(".hero .badge");
+  if(badge){
+    const note=document.createElement("div");
+    note.style.cssText="font-size:12px;color:var(--text-tertiary);margin:-8px 0 16px;";
+    note.textContent="◈ 来自棱镜 · 测完会带着你的类型自动返回";
+    badge.insertAdjacentElement("afterend",note);
+  }
+}
+</script>
+</body>
+</html>
